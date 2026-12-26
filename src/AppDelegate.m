@@ -64,6 +64,13 @@ static void configureHighRefreshRate(void) {
 		[prefs setBool:YES forKey:@"GEODE_120HZ_AUTO_CONFIGURED"];
 	}
 
+	if (![prefs boolForKey:@"GEODE_ANGLE_MODS_FIX"]) {
+		// Force a full repatch once so Geode and all enabled mods are switched
+		// from system OpenGLES to ANGLE alongside GeometryJump.
+		[prefs setObject:@"NO" forKey:@"PATCH_CHECKSUM"];
+		[prefs setBool:YES forKey:@"GEODE_ANGLE_MODS_FIX"];
+	}
+
 	if (![prefs boolForKey:@"USE_MAX_FPS"]) {
 		return;
 	}

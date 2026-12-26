@@ -255,10 +255,8 @@ int LCPatchExecSlice(const char* path, struct mach_header_64* header, bool withG
 
 BOOL LCPatchLibWithANGLE(const char* path, struct mach_header_64* header, bool withANGLE) {
 	AppLog(@"Patching %@ with ANGLE? %@", [NSString stringWithUTF8String:path], (withANGLE) ? @"YES" : @"NO");
-	if (isBinarySigned(header)) {
-		AppLog(@"Can't patch library: Binary is signed.");
-		return NO;
-	}
+	// The caller re-signs every changed library after patching. Existing code
+	// signatures therefore must not block a renderer switch.
 	uint8_t* imageHeaderPtr = (uint8_t*)header + sizeof(struct mach_header_64);
 	if (header->magic == MH_MAGIC_64) {
 		header->filetype = MH_DYLIB;
