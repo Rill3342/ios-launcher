@@ -116,11 +116,27 @@ static void configureHighRefreshRate(void) {
 	}
 }
 
+static void repairDeathTrackerSavePath(void) {
+	NSFileManager* fm = NSFileManager.defaultManager;
+	NSURL* modPath = [[LCPath dataPath] URLByAppendingPathComponent:@"save/geode/mods/elohmrow.death_tracker"];
+	NSString* settingsPath = [[modPath URLByAppendingPathComponent:@"settings.json"] path];
+	NSMutableDictionary* settings = [NSMutableDictionary dictionaryWithContentsOfFile:settingsPath];
+	NSString* oldPath = settings[@"save-path-new"];
+	if (oldPath == nil || [fm fileExistsAtPath:oldPath]) {
+		return;
+	}
+	settings[@"save-path-new"] = [[modPath URLByAppendingPathComponent:@"levels"] path];
+	if (![settings writeToFile:settingsPath atomically:YES]) {
+		AppLog(@"[Geode120Hz] Could not repair Death Tracker save path");
+	}
+}
+
 // https://www.uicolor.io/
 @implementation AppDelegate
 - (BOOL)application:(UIApplication*)application didFinishLaunchingWithOptions:(NSDictionary*)launchOptions {
 	installBundledGeodeLoader();
 	configureHighRefreshRate();
+	repairDeathTrackerSavePath();
 	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
 	switch ([[Utils getPrefs] integerForKey:@"CURRENT_THEME"]) {
 	default: // System
