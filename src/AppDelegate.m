@@ -24,7 +24,7 @@ static void installBundledGeodeLoader(void) {
 	NSFileManager* fm = NSFileManager.defaultManager;
 	NSURL* tweaks = [LCPath tweakPath];
 	NSURL* destination = [tweaks URLByAppendingPathComponent:@"Geode.ios.dylib"];
-	NSURL* marker = [tweaks URLByAppendingPathComponent:@".geode-120hz-fix-6.2.0"];
+	NSURL* marker = [tweaks URLByAppendingPathComponent:@".geode-angle-renderer-fix-v2"];
 	if ([fm fileExistsAtPath:destination.path] && [fm fileExistsAtPath:marker.path]) {
 		return;
 	}
@@ -64,11 +64,11 @@ static void configureHighRefreshRate(void) {
 		[prefs setBool:YES forKey:@"GEODE_120HZ_AUTO_CONFIGURED"];
 	}
 
-	if (![prefs boolForKey:@"GEODE_ANGLE_MODS_FIX"]) {
+	if (![prefs boolForKey:@"GEODE_ANGLE_MODS_FIX_V2"]) {
 		// Force a full repatch once so Geode and all enabled mods are switched
 		// from system OpenGLES to ANGLE alongside GeometryJump.
 		[prefs setObject:@"NO" forKey:@"PATCH_CHECKSUM"];
-		[prefs setBool:YES forKey:@"GEODE_ANGLE_MODS_FIX"];
+		[prefs setBool:YES forKey:@"GEODE_ANGLE_MODS_FIX_V2"];
 	}
 
 	if (![prefs boolForKey:@"USE_MAX_FPS"]) {

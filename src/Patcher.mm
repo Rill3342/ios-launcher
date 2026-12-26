@@ -647,17 +647,12 @@ for func in list:
 	NSMutableSet<NSString*>* modDict = [NSMutableSet new];
 	NSString* geodePath = [Utils getTweakDir];
 	if (geodePath) {
-		NSString* error = LCParseMachO(geodePath.UTF8String, false, ^(const char* path, struct mach_header_64* header, int fd, void* filePtr) {
-			if (LCPatchLibWithANGLE(path, header, [[Utils getPrefs] boolForKey:@"USE_MAX_FPS"])) {
-				if ([[Utils getPrefs] boolForKey:@"USE_MAX_FPS"]) {
-					AppLog(@"Patched Geode.ios.dylib to use ANGLEGLKit!");
-				} else {
-					AppLog(@"Patched Geode.ios.dylib to use OpenGLES!");
-				}
+		if (LCPatchLibraryFileWithANGLE(geodePath.UTF8String, [[Utils getPrefs] boolForKey:@"USE_MAX_FPS"])) {
+			if ([[Utils getPrefs] boolForKey:@"USE_MAX_FPS"]) {
+				AppLog(@"Patched Geode.ios.dylib to use ANGLEGLKit!");
+			} else {
+				AppLog(@"Patched Geode.ios.dylib to use OpenGLES!");
 			}
-		});
-		if (error) {
-			return completionHandler(NO, error);
 		}
 	}
 	if (canParseJSON) {
@@ -728,17 +723,12 @@ for func in list:
 	}
 	for (int i = 0; i < modDictSort.count; i++) {
 		NSString* modName = [[modDictSort objectAtIndex:i] lastPathComponent];
-		NSString* error = LCParseMachO([modDictSort objectAtIndex:i].UTF8String, false, ^(const char* path, struct mach_header_64* header, int fd, void* filePtr) {
-			if (LCPatchLibWithANGLE(path, header, [[Utils getPrefs] boolForKey:@"USE_MAX_FPS"])) {
-				if ([[Utils getPrefs] boolForKey:@"USE_MAX_FPS"]) {
-					AppLog(@"Patched %@ to use ANGLEGLKit!", modName);
-				} else {
-					AppLog(@"Patched %@ to use OpenGLES!", modName);
-				}
+		if (LCPatchLibraryFileWithANGLE([modDictSort objectAtIndex:i].UTF8String, [[Utils getPrefs] boolForKey:@"USE_MAX_FPS"])) {
+			if ([[Utils getPrefs] boolForKey:@"USE_MAX_FPS"]) {
+				AppLog(@"Patched %@ to use ANGLEGLKit!", modName);
+			} else {
+				AppLog(@"Patched %@ to use OpenGLES!", modName);
 			}
-		});
-		if (error) {
-			AppLog(@"Error while parsing %@: %@", modName, error);
 		}
 	}
 	completionHandler(YES, @"");

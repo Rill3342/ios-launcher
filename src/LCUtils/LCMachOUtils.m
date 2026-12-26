@@ -311,6 +311,49 @@ BOOL LCPatchLibWithANGLE(const char* path, struct mach_header_64* header, bool w
 	return YES;
 }
 
+BOOL LCPatchLibraryFileWithANGLE(const char* path, bool withANGLE) {
+	NSString* filePath = [NSString stringWithUTF8String:path];
+	NSData* original = [NSData dataWithContentsOfFile:filePath];
+	if (!original) {
+		AppLog(@"Could not read library for ANGLE patch: %@", filePath);
+		return NO;
+	}
+
+	// Never write through a signed executable's mapping; iOS kills the process
+	// with CODESIGNING. Edit a mutable copy and atomically replace the file.
+	NSMutableData* data = [original mutableCopy];
+	uint8_t* bytes = data.mutableBytes;
+	uint32_t magic = *(uint32_t*)bytes;
+	struct mach_header_64* header = NULL;
+	if (magic == MH_MAGIC_64) {
+		header = (struct mach_header_64*)bytes;
+	} else if (magic == FAT_CIGAM) {
+		struct fat_header* fat = (struct fat_header*)bytes;
+		struct fat_arch* arch = (struct fat_arch*)(bytes + sizeof(struct fat_header));
+		for (uint32_t i = 0; i < OSSwapInt32(fat->nfat_arch); i++) {
+			if (OSSwapInt32(arch->cputype) == CPU_TYPE_ARM64) {
+				header = (struct mach_header_64*)(bytes + OSSwapInt32(arch->offset));
+				break;
+			}
+			arch = (struct fat_arch*)((uint8_t*)arch + sizeof(struct fat_arch));
+		}
+	}
+	if (header == NULL) {
+		return NO;
+	}
+
+	if (!LCPatchLibWithANGLE(path, header, withANGLE)) {
+		return NO;
+	}
+
+	NSError* error = nil;
+	if (![data writeToFile:filePath options:NSDataWritingAtomic error:&error]) {
+		AppLog(@"Could not write ANGLE-patched library %@: %@", filePath, error);
+		return NO;
+	}
+	return YES;
+}
+
 NSString* LCParseMachO(const char* path, bool readOnly, LCParseMachOCallback callback) {
 	int fd = open(path, readOnly ? O_RDONLY : O_RDWR, (mode_t)readOnly ? 0400 : 0600);
 	struct stat s;

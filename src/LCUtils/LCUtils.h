@@ -13,6 +13,7 @@ extern "C" {
 NSString* LCParseMachO(const char* path, bool readOnly, LCParseMachOCallback callback);
 int LCPatchExecSlice(const char* path, struct mach_header_64* header, bool withGeode, bool withANGLE);
 BOOL LCPatchLibWithANGLE(const char* path, struct mach_header_64* header, bool withANGLE);
+BOOL LCPatchLibraryFileWithANGLE(const char* path, bool withANGLE);
 #ifdef __cplusplus
 }
 #endif
