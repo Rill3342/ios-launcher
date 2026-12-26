@@ -14,9 +14,106 @@ static NSData* certData = nil;
 static NSString* certPassword = nil;
 bool g_skipIntro = false;
 
+static void installBundledGeodeLoader(void) {
+	NSString* bundledPath = [[NSBundle mainBundle] pathForResource:@"Geode.ios" ofType:@"dylib"];
+	if (bundledPath == nil) {
+		AppLog(@"[GeodeAudioFix] Bundled Geode loader not found");
+		return;
+	}
+
+	NSFileManager* fm = NSFileManager.defaultManager;
+	NSURL* tweaks = [LCPath tweakPath];
+	NSURL* destination = [tweaks URLByAppendingPathComponent:@"Geode.ios.dylib"];
+	NSURL* marker = [tweaks URLByAppendingPathComponent:@".geode-120hz-fix-6.2.0"];
+	if ([fm fileExistsAtPath:destination.path] && [fm fileExistsAtPath:marker.path]) {
+		return;
+	}
+
+	NSError* error = nil;
+	if (![fm createDirectoryAtURL:tweaks withIntermediateDirectories:YES attributes:nil error:&error]) {
+		AppLog(@"[GeodeAudioFix] Failed to create Tweaks directory: %@", error);
+		return;
+	}
+
+	NSData* data = [NSData dataWithContentsOfFile:bundledPath options:0 error:&error];
+	if (data == nil) {
+		AppLog(@"[GeodeAudioFix] Failed to read bundled Geode loader: %@", error);
+		return;
+	}
+	if (![data writeToURL:destination options:NSDataWritingAtomic error:&error]) {
+		AppLog(@"[GeodeAudioFix] Failed to install bundled Geode loader: %@", error);
+		return;
+	}
+	[fm createFileAtPath:marker.path contents:nil attributes:nil];
+
+	NSUserDefaults* prefs = [Utils getPrefs];
+	[prefs removeObjectForKey:@"CURRENT_TWEAK_HASH"];
+	[prefs removeObjectForKey:@"CURRENT_VERSION_TAG"];
+	AppLog(@"[GeodeAudioFix] Installed bundled Geode loader 6.2.0");
+}
+
+static void configureHighRefreshRate(void) {
+	NSFileManager* fm = NSFileManager.defaultManager;
+	NSUserDefaults* prefs = [Utils getPrefs];
+
+	if (![prefs boolForKey:@"GEODE_120HZ_AUTO_CONFIGURED"]) {
+		if ([UIScreen mainScreen].maximumFramesPerSecond >= 120) {
+			[prefs setBool:YES forKey:@"USE_MAX_FPS"];
+			AppLog(@"[Geode120Hz] Enabled 120Hz mode automatically");
+		}
+		[prefs setBool:YES forKey:@"GEODE_120HZ_AUTO_CONFIGURED"];
+	}
+
+	if (![prefs boolForKey:@"USE_MAX_FPS"]) {
+		return;
+	}
+
+	NSURL* bundlePath = [[LCPath bundlePath] URLByAppendingPathComponent:[Utils gdBundleName]];
+	if (![fm fileExistsAtPath:bundlePath.path]) {
+		AppLog(@"[Geode120Hz] Geometry Dash is not installed yet");
+		return;
+	}
+
+	NSURL* frameworksPath = [bundlePath URLByAppendingPathComponent:@"Frameworks"];
+	NSError* error = nil;
+	if (![fm createDirectoryAtURL:frameworksPath withIntermediateDirectories:YES attributes:nil error:&error]) {
+		AppLog(@"[Geode120Hz] Failed to create Frameworks directory: %@", error);
+		return;
+	}
+	for (NSString* framework in @[@"ANGLEGLKit.framework", @"libEGL.framework", @"libGLESv2.framework"]) {
+		NSURL* destination = [frameworksPath URLByAppendingPathComponent:framework];
+		if ([fm fileExistsAtPath:destination.path]) {
+			continue;
+		}
+		NSString* source = [[NSBundle mainBundle].bundlePath stringByAppendingPathComponent:[@"GDFrameworks" stringByAppendingPathComponent:framework]];
+		if (![fm fileExistsAtPath:source]) {
+			source = [[NSBundle mainBundle].bundlePath stringByAppendingPathComponent:[@"Frameworks" stringByAppendingPathComponent:framework]];
+		}
+		error = nil;
+		if (![fm copyItemAtPath:source toPath:destination.path error:&error]) {
+			AppLog(@"[Geode120Hz] Failed to install %@: %@", framework, error);
+		}
+	}
+
+	NSString* infoPath = [bundlePath URLByAppendingPathComponent:@"Info.plist"].path;
+	NSMutableDictionary* info = [NSMutableDictionary dictionaryWithContentsOfFile:infoPath];
+	if (info == nil) {
+		AppLog(@"[Geode120Hz] Could not read Geometry Dash Info.plist");
+		return;
+	}
+	info[@"CADisableMinimumFrameDuration"] = @YES;
+	info[@"CADisableMinimumFrameDurationOnPhone"] = @YES;
+	info[@"GCSupportsGameMode"] = @YES;
+	if (![info writeToFile:infoPath atomically:YES]) {
+		AppLog(@"[Geode120Hz] Could not update Geometry Dash Info.plist");
+	}
+}
+
 // https://www.uicolor.io/
 @implementation AppDelegate
 - (BOOL)application:(UIApplication*)application didFinishLaunchingWithOptions:(NSDictionary*)launchOptions {
+	installBundledGeodeLoader();
+	configureHighRefreshRate();
 	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
 	switch ([[Utils getPrefs] integerForKey:@"CURRENT_THEME"]) {
 	default: // System

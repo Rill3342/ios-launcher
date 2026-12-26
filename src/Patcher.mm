@@ -1,6 +1,7 @@
 #import "LCUtils/LCUtils.h"
 #import <Foundation/Foundation.h>
 #include <filesystem>
+#include <functional>
 #import "Patcher.h"
 #import "LCUtils/unarchive.h"
 #import "Utils.h"
@@ -571,7 +572,7 @@ for func in list:
 					NSString *datePath = [extractTarget stringByAppendingPathComponent:@"/modified-at"];
 					NSDictionary<NSFileAttributeKey, id> *attrs = [[NSFileManager defaultManager] attributesOfItemAtPath:extractTarget error:nil];
 					if (!attrs) continue;
-					auto modifiedDate = std::__fs::filesystem::last_write_time(extractTarget.UTF8String);
+					auto modifiedDate = std::filesystem::last_write_time(extractTarget.UTF8String);
 					auto modifiedCount = std::chrono::duration_cast<std::chrono::milliseconds>(modifiedDate.time_since_epoch());
 					auto modifiedHash = std::to_string(modifiedCount.count());
 					[[NSString stringWithCString:modifiedHash.c_str() encoding:[NSString defaultCStringEncoding]] writeToFile:datePath atomically:YES encoding:NSUTF8StringEncoding error:nil];
@@ -1038,11 +1039,11 @@ for func in list:
     NSString* hash;
     if (entitlements) {
 		NSString* modHashSorted = [[[modIDsHash allObjects] sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)] componentsJoinedByString:@","];
-		NSString* toHash = [NSString stringWithFormat:@"%@-%@+%@",PATCH_VER,[modIDSorted componentsJoinedByString:@","], modHashSorted];
+		NSString* toHash = [NSString stringWithFormat:@"%@-%@-%@+%@",PATCH_VER,([[Utils getPrefs] boolForKey:@"USE_MAX_FPS"] ? @"120" : @"60"),[modIDSorted componentsJoinedByString:@","], modHashSorted];
         hash = [Utils sha256sumWithString:toHash];
 		AppLog(@"sha256sum(\"%@\")", toHash);
     } else {
-        hash = [Utils sha256sumWithString:[NSString stringWithFormat:@"%@-%@",PATCH_VER,[keys componentsJoinedByString:@","]]];
+        hash = [Utils sha256sumWithString:[NSString stringWithFormat:@"%@-%@-%@",PATCH_VER,([[Utils getPrefs] boolForKey:@"USE_MAX_FPS"] ? @"120" : @"60"),[keys componentsJoinedByString:@","]]];
     }
 	if (patchChecksum != nil) {
 		if (![patchChecksum isEqualToString:hash]) {
@@ -1070,10 +1071,10 @@ for func in list:
 		return completionHandler(NO, [NSString stringWithFormat:@"Patch failed: %@", error.localizedDescription]);
 	}
 	// why i have to do it twice? i have NO idea but it works
-	if (entitlements) {
+	if (entitlements || [[Utils getPrefs] boolForKey:@"USE_MAX_FPS"]) {
 		NSString* execPath = to.path;
 		NSString* error = LCParseMachO(execPath.UTF8String, false, ^(const char* path, struct mach_header_64* header, int fd, void* filePtr) {
-			LCPatchExecSlice(path, header, true, [[Utils getPrefs] boolForKey:@"USE_MAX_FPS"]);
+			LCPatchExecSlice(path, header, entitlements, [[Utils getPrefs] boolForKey:@"USE_MAX_FPS"]);
 		});
 		if (error) {
 			return completionHandler(NO, error);
@@ -1237,7 +1238,7 @@ for func in list:
 	//NSArray* keys = [bytes allKeys];
 	//AppLog(@"keys %@", [NSString stringWithFormat:@"%@+%@",[modIDSorted componentsJoinedByString:@","], [keys componentsJoinedByString:@","]]);
 	NSString* modHashSorted = [[[modIDsHash allObjects] sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)] componentsJoinedByString:@","];
-	NSString* hash = [Utils sha256sumWithString:[NSString stringWithFormat:@"%@-%@+%@",PATCH_VER,[modIDSorted componentsJoinedByString:@","], modHashSorted]];
+	NSString* hash = [Utils sha256sumWithString:[NSString stringWithFormat:@"%@-%@-%@+%@",PATCH_VER,([[Utils getPrefs] boolForKey:@"USE_MAX_FPS"] ? @"120" : @"60"),[modIDSorted componentsJoinedByString:@","], modHashSorted]];
 	return hash;
 }
 @end

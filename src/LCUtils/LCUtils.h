@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import <mach-o/loader.h>
 
 typedef void (^LCParseMachOCallback)(const char* path, struct mach_header_64* header, int fd, void* filePtr);
 

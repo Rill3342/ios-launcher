@@ -592,7 +592,7 @@ extern NSString *g_commitHash;
 			return ![Utils isSandboxed] || ![Utils isDevCert];
 			// return YES;
 		} visible:^BOOL() {
-			return [[Utils getPrefs] boolForKey:@"FORCE_ANGLE"];
+			return YES;
 		} prefsKey:@"USE_MAX_FPS" switchTag:20 action:nil custom:nil],
 	];
 	NSArray<Setting*>* jit = @[
@@ -1545,10 +1545,14 @@ extern NSString *g_commitHash;
 							[fm createDirectoryAtPath:frameworksPath withIntermediateDirectories:YES attributes:nil error:nil];
 						}
 						AppLog(@"Now copying Frameworks dir...");
-						AppLog(@"Dir is %@", [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks/ANGLEGLKit.framework"]);
-						[fm copyItemAtPath:[NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks/ANGLEGLKit.framework"] toPath:[frameworksPath stringByAppendingPathComponent:@"ANGLEGLKit.framework"] error:nil];
-						[fm copyItemAtPath:[NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks/libEGL.framework"] toPath:[frameworksPath stringByAppendingPathComponent:@"libEGL.framework"] error:nil];
-						[fm copyItemAtPath:[NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks/libGLESv2.framework"] toPath:[frameworksPath stringByAppendingPathComponent:@"libGLESv2.framework"] error:nil];
+						for (NSString* framework in @[@"ANGLEGLKit.framework", @"libEGL.framework", @"libGLESv2.framework"]) {
+							NSString* source = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:[@"GDFrameworks" stringByAppendingPathComponent:framework]];
+							if (![fm fileExistsAtPath:source]) {
+								source = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:[@"Frameworks" stringByAppendingPathComponent:framework]];
+							}
+							AppLog(@"Copying %@ from %@", framework, source);
+							[fm copyItemAtPath:source toPath:[frameworksPath stringByAppendingPathComponent:framework] error:nil];
+						}
 						if ([[Utils getPrefs] boolForKey:@"ENTERPRISE_MODE"]) {
 							NSString* tweakLoaderPath = [bundlePath URLByAppendingPathComponent:@"CAHighFPS.dylib"].path;
 							if (![fm fileExistsAtPath:tweakLoaderPath]) {
